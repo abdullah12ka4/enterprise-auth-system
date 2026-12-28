@@ -12,7 +12,7 @@ export function configureApp(app: NestExpressApplication): void {
   // Trust only the stated number of proxies, so clients cannot fake their IP.
   app.set('trust proxy', Number(config.get('TRUST_PROXY_HOPS') ?? 0));
 
-  app.use(helmet());
+  app.use((helmet as any)());
 
   app.use(cookieParser());
 
