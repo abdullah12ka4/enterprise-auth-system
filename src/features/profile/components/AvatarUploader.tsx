@@ -9,7 +9,61 @@ import { useUploadAvatarMutation } from "@/redux/queries/profile";
 import { avatarUrl } from "@/lib/avatar-url";
 import { getApiErrorMessage } from "@/lib/get-api-error";
 
-const SIZE = 512; // size of the saved picture
+const SIZE = 512; // interactive cropper preview resolution
+const ICON_SIZE = 192; // crisp square icon size for profile (<=144px) & navbar (36px)
+const FALLBACK_ICON_SIZE = 128;
+const TARGET_BYTES = 35 * 1024; // aim under 35 KB (most avatars end up 4–12 KB)
+const MAX_BYTES = 64 * 1024; // hard limit matching the backend
+
+function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
+  return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+}
+
+function resizeCanvas(source: HTMLCanvasElement, size: number) {
+  const out = document.createElement("canvas");
+  out.width = size;
+  out.height = size;
+  const ctx = out.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, size, size);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(source, 0, 0, size, size);
+  return out;
+}
+
+async function optimizeAvatarIcon(source: HTMLCanvasElement): Promise<Blob | null> {
+  // Prefer WebP (30–50% smaller than JPEG); fall back to JPEG if unsupported.
+  const resized = resizeCanvas(source, ICON_SIZE);
+  if (!resized) return null;
+
+  const probe = await canvasToBlob(resized, "image/webp", 0.8);
+  const mimeType = probe?.type === "image/webp" ? "image/webp" : "image/jpeg";
+
+  const qualities = [0.82, 0.72, 0.62, 0.52];
+  let best: Blob | null = null;
+
+  for (const quality of qualities) {
+    const blob = await canvasToBlob(resized, mimeType, quality);
+    if (!blob) continue;
+    best = blob;
+    if (blob.size <= TARGET_BYTES) return blob;
+  }
+
+  // Extra safety for very detailed/noisy images: step down to 128x128 icon.
+  const small = resizeCanvas(source, FALLBACK_ICON_SIZE);
+  if (small) {
+    for (const quality of [0.75, 0.6, 0.5]) {
+      const blob = await canvasToBlob(small, mimeType, quality);
+      if (!blob) continue;
+      best = blob;
+      if (blob.size <= TARGET_BYTES) return blob;
+    }
+  }
+
+  return best;
+}
 
 export function AvatarUploader({ avatar, name }: { avatar?: string | null; name: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -17,7 +71,9 @@ export function AvatarUploader({ avatar, name }: { avatar?: string | null; name:
   const last = useRef<{ x: number; y: number } | null>(null);
   const [image, setImage] = useState<ImageBitmap | null>(null);
   const [view, setView] = useState({ zoom: 1, turns: 0, x: 0, y: 0 });
+  const [isOptimizing, setIsOptimizing] = useState(false);
   const [upload, { isLoading }] = useUploadAvatarMutation();
+  const isBusy = isOptimizing || isLoading;
   const { notification } = useNotification();
 
   // Draw the picture again after every adjustment.
@@ -83,17 +139,35 @@ export function AvatarUploader({ avatar, name }: { avatar?: string | null; name:
     move(...step[event.key]);
   };
 
-  const save = () =>
-    canvas.current?.toBlob(async (blob) => {
-      if (!blob) return;
-      try {
-        await upload(blob).unwrap();
-        setImage(null);
-        notification.success({ title: "Picture saved", description: "Your profile picture is updated." });
-      } catch (error) {
-        notification.error({ title: "Upload failed", description: getApiErrorMessage(error) });
+  const save = async () => {
+    if (!canvas.current) return;
+    setIsOptimizing(true);
+    try {
+      const blob = await optimizeAvatarIcon(canvas.current);
+      if (!blob) {
+        notification.error({ title: "Optimization failed", description: "Could not process this image." });
+        return;
       }
-    }, "image/jpeg", 0.9);
+      if (blob.size > MAX_BYTES) {
+        notification.error({
+          title: "Image too detailed",
+          description: "Zoom in or choose a simpler photo so it fits under 64 KB.",
+        });
+        return;
+      }
+      await upload(blob).unwrap();
+      setImage(null);
+      const sizeKb = Math.max(1, Math.round(blob.size / 1024));
+      notification.success({
+        title: "Picture saved",
+        description: `Your profile icon is updated (${sizeKb} KB).`,
+      });
+    } catch (error) {
+      notification.error({ title: "Upload failed", description: getApiErrorMessage(error) });
+    } finally {
+      setIsOptimizing(false);
+    }
+  };
 
   return (
     <div className="flex flex-col items-center gap-4">
@@ -151,8 +225,8 @@ export function AvatarUploader({ avatar, name }: { avatar?: string | null; name:
             </Button>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Button type="button" variant="outline" disabled={isLoading} onClick={() => setImage(null)}>Cancel</Button>
-            <Button type="button" disabled={isLoading} onClick={save}>{isLoading ? "Saving..." : "Save picture"}</Button>
+            <Button type="button" variant="outline" disabled={isBusy} onClick={() => setImage(null)}>Cancel</Button>
+            <Button type="button" disabled={isBusy} onClick={save}>{isOptimizing ? "Optimizing..." : isLoading ? "Saving..." : "Save picture"}</Button>
           </div>
         </div>
       )}

@@ -1,11 +1,28 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 
-const AVATAR_PATH = '/uploads/avatars/';
+const MAX_AVATAR_BYTES = 64 * 1024; // 64 KB max (frontend optimizes icons to ~4–20 KB)
+
+function detectImageMimeType(buffer: Buffer): 'image/webp' | 'image/jpeg' | null {
+  // Check the real magic bytes, never trust the client's filename or Content-Type header.
+  if (
+    buffer.length >= 3 &&
+    buffer[0] === 0xff &&
+    buffer[1] === 0xd8 &&
+    buffer[2] === 0xff
+  ) {
+    return 'image/jpeg';
+  }
+  if (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return 'image/webp';
+  }
+  return null;
+}
 
 @Injectable()
 export class UserService {
@@ -17,26 +34,23 @@ export class UserService {
   }
 
   async updateAvatar(userId: string, file?: { buffer: Buffer }) {
-    // Check the file's real first bytes, not the name or type the client sent.
-    if (!file || file.buffer.subarray(0, 3).toString('hex') !== 'ffd8ff') {
-      throw new BadRequestException('Upload a JPEG image');
+    if (!file?.buffer?.length) {
+      throw new BadRequestException('Upload a WebP or JPEG image');
     }
-    const dir = join(process.cwd(), AVATAR_PATH);
-    const name = `${randomUUID()}.jpg`; // never use the client's file name
-    await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, name), file.buffer);
+    if (file.buffer.length > MAX_AVATAR_BYTES) {
+      throw new BadRequestException('Optimized avatar must be 64 KB or smaller');
+    }
 
-    const old = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { avatar: true },
-    });
-    const avatar = AVATAR_PATH + name;
+    const mimeType = detectImageMimeType(file.buffer);
+    if (!mimeType) {
+      throw new BadRequestException('Upload a WebP or JPEG image');
+    }
+
+    // Store the compact optimized avatar icon directly as a data URL in PostgreSQL
+    // so uploads work identically on localhost and Vercel serverless with no extra storage service.
+    const avatar = `data:${mimeType};base64,${file.buffer.toString('base64')}`;
     await this.prisma.user.update({ where: { id: userId }, data: { avatar } });
 
-    if (old?.avatar?.startsWith(AVATAR_PATH)) {
-      const oldName = old.avatar.slice(AVATAR_PATH.length);
-      await unlink(join(dir, oldName)).catch(() => undefined);
-    }
     return { message: 'Profile picture updated', avatar };
   }
 }

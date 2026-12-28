@@ -23,7 +23,7 @@ model User {
   firstName String  @db.VarChar(154)
   lastName  String? @db.VarChar(154)
 
-  avatar      String? @db.VarChar(2048)
+  avatar      String?
   phoneNumber String? @db.VarChar(20)
   gender      Gender?
   address     String? @db.VarChar(255)

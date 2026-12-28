@@ -6,10 +6,11 @@ export const profileApi = baseApi.injectEndpoints({
       query: (body) => ({ url: "/users/me", method: "PATCH", body }),
       invalidatesTags: ["User"], // reloads /auth/me
     }),
-    uploadAvatar: builder.mutation<{ message: string }, Blob>({
+    uploadAvatar: builder.mutation<{ message: string; avatar: string }, Blob>({
       query: (blob) => {
         const body = new FormData();
-        body.append("file", blob, "avatar.jpg");
+        const filename = blob.type === "image/webp" ? "avatar.webp" : "avatar.jpg";
+        body.append("file", blob, filename);
         return { url: "/users/me/avatar", method: "POST", body };
       },
       invalidatesTags: ["User"],

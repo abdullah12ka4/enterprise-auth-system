@@ -12,6 +12,17 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async rewrites() {
+    const backendUrl = process.env.BACKEND_URL?.trim();
+    if (!backendUrl) return [];
+    const normalized = backendUrl.replace(/\/+$/, "");
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${normalized}/:path*`,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

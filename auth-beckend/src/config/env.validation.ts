@@ -35,10 +35,19 @@ export function validateEnv(config: Record<string, unknown>) {
     }
   }
 
-  // Number of reverse proxies in front of the API. 0 on your computer.
+  // Number of reverse proxies in front of the API. 0 on your computer, 1 on Vercel.
   const hops = Number(config.TRUST_PROXY_HOPS ?? 0);
   if (!Number.isInteger(hops) || hops < 0) {
     throw new Error('TRUST_PROXY_HOPS must be 0 or a positive whole number.');
+  }
+
+  // Optional cookie path override (e.g. "/api/auth" when proxied by Next.js on Vercel).
+  if (
+    typeof config.COOKIE_PATH === 'string' &&
+    config.COOKIE_PATH.trim() &&
+    !config.COOKIE_PATH.trim().startsWith('/')
+  ) {
+    throw new Error('COOKIE_PATH must start with "/".');
   }
 
   return config;

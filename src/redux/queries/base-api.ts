@@ -11,7 +11,7 @@ import { clearCredentials, setAccessToken } from "../slice/auth-slice";
 
 const mutex = new Mutex();
 const rawBaseQuery = fetchBaseQuery({
-  baseUrl: process.env.NEXT_PUBLIC_API_URL,
+  baseUrl: (process.env.NEXT_PUBLIC_API_URL || "/api").replace(/\/+$/, ""),
   credentials: "include",
   prepareHeaders: (headers, { getState }) => {
     const token = (getState() as RootState).auth.accessToken;

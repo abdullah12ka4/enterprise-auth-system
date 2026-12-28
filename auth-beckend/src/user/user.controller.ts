@@ -22,7 +22,7 @@ export class UserController {
   @Post('avatar')
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @UseInterceptors(
-    FileInterceptor('file', { limits: { fileSize: 1024 * 1024, files: 1 } }),
+    FileInterceptor('file', { limits: { fileSize: 64 * 1024, files: 1 } }),
   )
   avatar(
     @Req() req: AuthenticatedRequest,

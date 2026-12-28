@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+For deploy on Vercel First Change Files Required
 
-## Getting Started
+Beckend: 
 
-First, run the development server:
+### `pnpm-workspace.yaml`
+- **Changed:** Replaced `'set this to true or false'` with `true` for `@prisma/engines`, `argon2`, and `prisma`.
+- **Why:** Those invalid placeholder strings prevent `pnpm` from building `argon2` (password hashing) and Prisma engines on Vercel.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+### `package.json`
+- **Changed and add in scripts:** Replaced `'nest build'` with `prisma generate && nest build`, \
+Add `"postinstall": "prisma generate"` .\
+Add in dependencies `"prisma": "^7.10.1",` and removed from devdependencies
+- **Why:** `src/generated/prisma` is in `.gitignore`, so Vercel wouldn't have it at build time and the build would fail with Cannot find module `'../generated/prisma/client.js'`. Moving prisma ensures it is available even in production installs.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### `refresh-cookie.service.ts`
+- **Changed:** Hardcoded path: `'/auth'` to `config.get<string>('COOKIE_PATH')?.trim() || '/auth'`\
+- **Why:** Works with our `Next.js` `/api/*` same-origin proxy `(set COOKIE_PATH=/api/auth on Vercel, keep /auth locally)` while keeping SameSite=Strict, HttpOnly, and Secure security.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-## Learn More
+### `refresh-cookie.service.ts`
+- **Changed:** Hardcoded path: `'/auth'` to `config.get<string>('COOKIE_PATH')?.trim() || '/auth'`\
+- **Why:** Works with our `Next.js` `/api/*` same-origin proxy `(set COOKIE_PATH=/api/auth on Vercel, keep /auth locally)` while keeping SameSite=Strict, HttpOnly, and Secure security.
 
-To learn more about Next.js, take a look at the following resources:
+### `env.validation.ts`
+- **Add:** Added new COOKIE_PATH so also for validation add new lines
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### `prisma.service.ts`
+- **Added:** Add: `max:5` in `PrismaPg`\
+- **Why:** Prevents serverless instances from opening too many database connections against Neon.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### `health.controller.ts`
+- **Added:** Add: `health.controller.ts` and add in `app.module.ts` in controller\
+- **Why:** Prevents cannot get request in root and /health to check its working properly
 
-## Deploy on Vercel
+### `.gitignore`
+- **Added:** Add `/uploads` \
+- **Why:** Prevents local test avatar images from being committed to GitHub.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### `next.config.ts`
+- **Added:** Add `/uploads` \
+- **Why:** Prevents local test avatar images from being committed to GitHub.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+
+## For Frontend
+
+
+
+

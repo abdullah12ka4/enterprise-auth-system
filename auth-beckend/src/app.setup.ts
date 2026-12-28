@@ -16,14 +16,15 @@ export function configureApp(app: NestExpressApplication): void {
 
   app.use(cookieParser());
 
-  // Public profile pictures. The header lets the frontend origin display them.
-  // ADDED: serving of uploaded pictures.
-  // WHY: The browser needs a URL for the picture, and Helmet blocks it cross-origin without this header.
-  app.useStaticAssets(join(process.cwd(), 'uploads'), {
-    prefix: '/uploads/',
-    setHeaders: (res) =>
-      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'),
-  });
+  // Serve any legacy local avatar paths during local development.
+  // New uploads are stored as compact WebP/JPEG data URLs in PostgreSQL so both local and Vercel work identically.
+  if (!process.env.VERCEL) {
+    app.useStaticAssets(join(process.cwd(), 'uploads'), {
+      prefix: '/uploads/',
+      setHeaders: (res) =>
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'),
+    });
+  }
 
   app.useGlobalPipes(
     new ValidationPipe({

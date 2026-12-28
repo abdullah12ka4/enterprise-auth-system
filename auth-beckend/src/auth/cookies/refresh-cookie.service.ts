@@ -18,9 +18,9 @@ export class RefreshCookieService {
     this.options = {
       httpOnly: true, // JavaScript cannot read it
       secure: isProduction, // HTTPS only in production
-      sameSite: 'strict', // not sent on requests from other sites
-      path: '/auth', // sent only to auth routes
-      // No "domain": the cookie stays on the API host only.
+      sameSite: 'strict', // works cross-service via Next.js same-origin /api proxy
+      path: config.get<string>('COOKIE_PATH')?.trim() || '/auth', // set COOKIE_PATH=/api/auth on Vercel
+      // No "domain": the cookie stays on the current host only.
     };
   }
 
