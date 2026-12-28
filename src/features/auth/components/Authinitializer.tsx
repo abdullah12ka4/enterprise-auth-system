@@ -4,9 +4,11 @@
 import { useEffect } from "react";
 import { useGetMeQuery } from "@/redux/queries/auth";
 import { useAppDispatch } from "@/redux/hooks";
+
 import {
   setUser,
   setInitialized,
+  clearCredentials,
 } from "@/redux/slice/auth-slice";
 
 export function AuthInitializer({
@@ -21,6 +23,10 @@ export function AuthInitializer({
   useEffect(() => {
     if (isSuccess && data) {
       dispatch(setUser(data.user));
+    }
+
+    if (isError) {
+      dispatch(clearCredentials());
     }
 
     if (isSuccess || isError) {
