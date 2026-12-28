@@ -1,0 +1,82 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Gender {
+  Male
+  Female
+  Other
+}
+
+model User {
+  id        String  @id @default(uuid()) @db.Uuid
+  firstName String  @db.VarChar(154)
+  lastName  String? @db.VarChar(154)
+
+  avatar      String? @db.VarChar(2048)
+  phoneNumber String? @db.VarChar(20)
+  gender      Gender?
+  address     String? @db.VarChar(255)
+  city        String? @db.VarChar(100)
+  country     String? @db.VarChar(100)
+  zipCode     String? @db.VarChar(20)
+
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @db.VarChar(256)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions Session[]
+}
+
+model Session {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+
+  expiresAt DateTime
+
+  revokedAt DateTime?
+
+  lastUsedAt DateTime?
+
+  userAgent String?   @db.VarChar(512)
+  ipAddress String?   @db.VarChar(45)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime? @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  refreshToken RefreshToken[]
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([revokedAt])
+}
+
+model RefreshToken {
+  id        String @id @default(uuid()) @db.Uuid
+  sessionId String @db.Uuid
+
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([expiresAt])
+  @@index([usedAt])
+  @@index([revokedAt])
+}
