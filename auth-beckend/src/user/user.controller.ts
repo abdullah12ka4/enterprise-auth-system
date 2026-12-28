@@ -2,13 +2,14 @@ import {
   Body, Controller, Patch, Post, Req, UploadedFile, UseGuards, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { Throttle } from '@nestjs/throttler';
+// import { Throttle } from '@nestjs/throttler';
 import {
   AccessTokenGuard,
   type AuthenticatedRequest,
 } from '../auth/guards/access-token.guard.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { UserService } from './user.service.js';
+import { Throttle } from '../config/rate-limit.guard.js';
 @Controller('users/me')
 @UseGuards(AccessTokenGuard) // users can change only their own account
 export class UserController {

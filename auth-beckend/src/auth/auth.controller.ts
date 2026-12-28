@@ -22,8 +22,8 @@ import {
   type AuthenticatedRequest,
 } from './guards/access-token.guard.js';
 import { OriginGuard } from './guards/origin.guard.js';
-import { Throttle } from '@nestjs/throttler';
 import { RefreshCookieService } from './cookies/refresh-cookie.service.js';
+import { Throttle } from '../config/rate-limit.guard.js';
 
 
 @Controller('auth')

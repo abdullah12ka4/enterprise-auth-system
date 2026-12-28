@@ -6,11 +6,15 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   configureApp(app);
-  app.enableShutdownHooks();
+ if (!process.env.VERCEL) {
+    app.enableShutdownHooks();
+  }
   const port = Number(process.env.PORT ?? 3000);
 
   await app.listen(port);
 
-  console.log(`Authentication API running on port http://localhost:${port}`);
 }
-await bootstrap();
+bootstrap().catch((err) => {
+  console.error('Failed to bootstrap NestJS application:', err);
+  process.exit(1);
+});
