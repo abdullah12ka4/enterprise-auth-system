@@ -16,7 +16,7 @@ import { RateLimitGuard } from './config/rate-limit.guard.js';
     // ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     PrismaModule,
     AuthModule,
-    UserModule,
+    UserModule
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: RateLimitGuard }],

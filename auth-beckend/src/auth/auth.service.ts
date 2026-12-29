@@ -60,6 +60,7 @@ export class AuthService {
         data: {
           ...userData,
           passwordHash,
+          roles: { create: { role: { connect: { name: 'CUSTOMER' } } } },
         },
         omit: { passwordHash: true },
       });
@@ -116,7 +117,7 @@ export class AuthService {
         subject: existingUser.id,
       },
     );
-    const { passwordHash, ...safeUser } = existingUser;
+    const { user } = await this.getProfile(existingUser.id, session.session.id);
 
     return {
       statusCode: HttpStatus.OK,
@@ -132,7 +133,7 @@ export class AuthService {
         id: session.session.id,
         expiresAt: session.session.expiresAt,
       },
-      user: safeUser,
+      user,
     };
   }
   /// Token Refresh
@@ -219,14 +220,71 @@ export class AuthService {
         email: true,
         createdAt: true,
         updatedAt: true,
+
+        roles: {
+          where: {
+            role: {
+              isActive: true,
+            },
+          },
+
+          select: {
+            role: {
+              select: {
+                name: true,
+
+                permissions: {
+                  select: {
+                    permission: {
+                      select: {
+                        resource: true,
+                        action: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
       },
     });
     if (!user) {
       throw new UnauthorizedException('User no longer exists');
     }
+    const roles = user.roles.map((assignment) => assignment.role.name);
+
+    const permissions = [
+      ...new Set(
+        user.roles.flatMap((assignment) =>
+          assignment.role.permissions.map(
+            ({ permission }) => `${permission.resource}.${permission.action}`,
+          ),
+        ),
+      ),
+    ];
     return {
       message: 'Authentication successful',
-      user: { ...user, sessionId },
+      user: {
+        id: user.id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        avatar: user.avatar,
+        phoneNumber: user.phoneNumber,
+        gender: user.gender,
+        address: user.address,
+        city: user.city,
+        country: user.country,
+        zipCode: user.zipCode,
+        email: user.email,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+
+        sessionId,
+
+        roles,
+        permissions,
+      },
     };
   }
 

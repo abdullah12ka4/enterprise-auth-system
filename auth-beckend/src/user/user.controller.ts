@@ -10,8 +10,11 @@ import {
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { UserService } from './user.service.js';
 import { Throttle } from '../config/rate-limit.guard.js';
+import { AuthorizationGuard } from '../auth/authorization/guards/authorization.guard.js';
+
+
 @Controller('users/me')
-@UseGuards(AccessTokenGuard) // users can change only their own account
+@UseGuards(AccessTokenGuard, AuthorizationGuard) // users can change only their own account
 export class UserController {
   constructor(private readonly users: UserService) {}
 

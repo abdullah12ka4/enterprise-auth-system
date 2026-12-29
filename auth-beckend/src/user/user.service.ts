@@ -53,4 +53,17 @@ export class UserService {
 
     return { message: 'Profile picture updated', avatar };
   }
+
+  async findAll() {
+  return this.prisma.user.findMany({
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      avatar: true,
+      createdAt: true,
+    },
+  });
+}
 }

@@ -95,7 +95,7 @@ export const baseApi = createApi({
   // Shared configuration for all API requests.
   baseQuery: baseQueryWithReauth,
 
-  tagTypes: ["Auth", "User", "Session"],
+  tagTypes: ["Auth", "User", "Session", "Admin"],
 
   endpoints: () => ({}),
 });

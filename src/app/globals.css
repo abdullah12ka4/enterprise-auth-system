@@ -136,3 +136,12 @@
     @apply font-sans;
   }
 }
+
+/* Crystal theme: ice in light mode, deep sapphire in dark mode */
+:root { --primary: oklch(0.48 0.17 255); --ring: oklch(0.65 0.14 230); --background: oklch(0.97 0.015 230); --card: oklch(1 0 0 / 62%); --border: oklch(0.7 0.07 235 / 35%); --facet-a: oklch(0.86 0.09 220); --facet-b: oklch(0.88 0.07 300); }
+.dark { --primary: oklch(0.82 0.11 220); --primary-foreground: oklch(0.2 0.05 260); --ring: oklch(0.7 0.12 220); --background: oklch(0.17 0.035 262); --card: oklch(0.45 0.06 250 / 22%); --border: oklch(0.85 0.08 220 / 20%); --facet-a: oklch(0.36 0.11 235); --facet-b: oklch(0.3 0.11 300); }
+body {
+  background-image: linear-gradient(125deg, transparent 35%, color-mix(in oklab, var(--facet-a) 45%, transparent) 35% 55%, transparent 55%), radial-gradient(at 0% 0%, var(--facet-a), transparent 50%), radial-gradient(at 100% 100%, var(--facet-b), transparent 55%);
+  background-attachment: fixed;
+}
+.glass, [data-slot="card"] { background-color: var(--card); border: 1px solid var(--border); backdrop-filter: blur(16px) saturate(160%); box-shadow: inset 0 1px 0 oklch(1 0 0 / 35%), 0 12px 32px -18px oklch(0.4 0.15 250 / 45%); }

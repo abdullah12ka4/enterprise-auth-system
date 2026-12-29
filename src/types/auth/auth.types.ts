@@ -1,4 +1,3 @@
-
 export interface User {
   id: string;
   firstName: string;
@@ -15,6 +14,9 @@ export interface User {
   email: string;
   createdAt: string;
   updatedAt: string;
+
+  roles: string[];
+  permissions: string[];
 }
 
 export interface RegisterRequest {
